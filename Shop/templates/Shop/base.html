@@ -6,13 +6,40 @@
     <title>{% block title %}Тропа{% endblock %}</title>
     <link rel="icon" href="{% static 'Shop/app.ico' %}">
     <link rel="stylesheet" href="{% static 'Shop/css/style.css' %}">
+    <script src="{% static 'Shop/js/htmx.min.js' %}" defer></script>
+    <script src="{% static 'Shop/js/app.js' %}" defer></script>
 </head>
 <body>
     <header class="header">
-        <img class="logo" src="{% static 'Shop/logo.png' %}" alt="Тропа">
+        <a href="{% url 'catalog' %}" class="logo-link"><img class="logo" src="{% static 'Shop/logo.png' %}" alt="Тропа"></a>
         <h1 class="header-title">{% block heading %}Тропа{% endblock %}</h1>
+        <div class="user-panel">
+            {% if current_user %}
+                <span class="user-name">{{ current_user_name }}</span>
+                <a class="link-button" href="{% url 'cart' %}">Заказ ({{ cart_count }})</a>
+                <form action="{% url 'logout' %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="button button-secondary">Выйти</button>
+                </form>
+            {% else %}
+                <a class="button" href="{% url 'login' %}">Войти</a>
+            {% endif %}
+        </div>
     </header>
     <main class="content">
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <div class="message message-{{ message.level_tag }}" role="alert">
+                        <span class="message-icon">{% if message.level_tag == 'error' %}✖{% elif message.level_tag == 'warning' %}⚠{% elif message.level_tag == 'success' %}✔{% else %}ℹ{% endif %}</span>
+                        <div>
+                            <strong>{% if message.level_tag == 'error' %}Ошибка{% elif message.level_tag == 'warning' %}Внимание{% elif message.level_tag == 'success' %}Готово{% else %}Информация{% endif %}</strong>
+                            <div>{{ message }}</div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
         {% block content %}{% endblock %}
     </main>
 </body>

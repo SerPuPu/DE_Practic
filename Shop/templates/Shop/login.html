@@ -1,0 +1,18 @@
+{% extends 'Shop/base.html' %}
+
+{% block title %}Тропа — Вход{% endblock %}
+{% block heading %}Вход в систему{% endblock %}
+
+{% block content %}
+    <form class="form-box" method="post">
+        {% csrf_token %}
+        <p>Введите логин. Пароль не требуется.</p>
+        <label for="login">Логин</label>
+        <input id="login" type="text" name="login" value="{{ login }}" maxlength="50"
+               placeholder="например, l.drozdova" autofocus required>
+        <div class="actions">
+            <button type="submit" class="button">Войти</button>
+            <a class="button button-secondary" href="{% url 'catalog' %}">Назад</a>
+        </div>
+    </form>
+{% endblock %}

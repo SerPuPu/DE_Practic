@@ -1,27 +1,33 @@
 {% extends 'Shop/base.html' %}
-{% load static %}
 
 {% block title %}Тропа — Каталог туристического снаряжения{% endblock %}
 {% block heading %}Каталог туристического снаряжения{% endblock %}
 
 {% block content %}
-    {% for product in products %}
-        <article class="card{% if product.is_low_stock %} card-low-stock{% endif %}">
-            <img class="card-image" src="{% static product.image %}" alt="{{ product.name }}">
-            <div class="card-info">
-                <h2 class="card-title">{{ product.manufacturer }} | {{ product.name }}</h2>
-                <p>Категория: {{ product.category }}</p>
-                <p>Количество: {{ product.stock_label }}</p>
-                <p>Материал: {{ product.material }}</p>
-            </div>
-            <div class="card-price">
-                {% if product.old_price %}
-                    <span class="price-old">{{ product.old_price }}</span>
-                {% endif %}
-                <span class="price-current">{{ product.price }}</span>
-            </div>
-        </article>
-    {% empty %}
-        <p>Товаров в каталоге пока нет.</p>
-    {% endfor %}
+    {% if current_user %}
+        {# Поиск, фильтр и сортировка работают сразу при вводе: htmx шлёт все три поля вместе #}
+        <form class="filters" method="get" action="{% url 'catalog' %}"
+              hx-get="{% url 'catalog' %}" hx-trigger="input delay:250ms"
+              hx-target="#catalog" hx-replace-url="true">
+            <input type="search" name="search" value="{{ search }}" maxlength="100"
+                   placeholder="Поиск по наименованию и описанию" aria-label="Поиск">
+            <select name="category" aria-label="Категория">
+                <option value="">Все категории</option>
+                {% for category in categories %}
+                    <option value="{{ category.categoryid }}"{% if category.categoryid == selected_category %} selected{% endif %}>{{ category.category }}</option>
+                {% endfor %}
+            </select>
+            <select name="ordering" aria-label="Сортировка по цене">
+                <option value="">Без сортировки</option>
+                <option value="asc"{% if ordering == 'asc' %} selected{% endif %}>Цена: по возрастанию</option>
+                <option value="desc"{% if ordering == 'desc' %} selected{% endif %}>Цена: по убыванию</option>
+            </select>
+            <noscript><button type="submit" class="button">Применить</button></noscript>
+        </form>
+    {% else %}
+        <p class="hint">Чтобы искать, фильтровать и заказывать товары, <a href="{% url 'login' %}">войдите по логину</a>.</p>
+    {% endif %}
+    <div id="catalog">
+        {% include 'Shop/_catalog_list.html' %}
+    </div>
 {% endblock %}

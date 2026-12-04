@@ -88,3 +88,196 @@ body {
     font-size: 20px;
     font-weight: bold;
 }
+
+/* ---- Задание 3 ---- */
+a {
+    color: var(--accent);
+}
+
+.header {
+    justify-content: flex-start;
+}
+
+.header-title {
+    flex-grow: 1;
+}
+
+.user-panel {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+}
+
+.user-name {
+    font-weight: bold;
+}
+
+.user-panel form {
+    margin: 0;
+}
+
+.button,
+.link-button {
+    display: inline-block;
+    padding: 8px 16px;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    background-color: var(--accent);
+    color: #FFFFFF;
+    font-size: 14px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button-secondary,
+.link-button {
+    background-color: var(--main-bg);
+    color: var(--accent);
+}
+
+.button:hover {
+    opacity: 0.85;
+}
+
+input[type="text"],
+input[type="search"],
+input[type="number"],
+select {
+    padding: 8px;
+    border: 1px solid #888888;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 12px;
+    background-color: var(--extra-bg);
+}
+
+.filters input[type="search"] {
+    flex-grow: 1;
+    min-width: 220px;
+}
+
+.hint,
+.empty {
+    padding: 12px;
+    background-color: var(--extra-bg);
+}
+
+.card-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.card {
+    position: relative;
+}
+
+/* вся карточка кликабельна: ссылка растягивается на карточку */
+.card-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.card:hover {
+    box-shadow: 0 0 0 2px var(--accent);
+}
+
+.messages {
+    margin-bottom: 16px;
+}
+
+.message {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 8px;
+    padding: 12px;
+    border-left: 6px solid var(--accent);
+    background-color: var(--extra-bg);
+}
+
+.message-icon {
+    font-size: 22px;
+}
+
+.message-error {
+    border-left-color: #B3261E;
+    background-color: var(--low-stock);
+}
+
+.message-warning {
+    border-left-color: #B26A00;
+}
+
+.form-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 420px;
+    padding: 16px;
+    background-color: var(--extra-bg);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.actions form,
+.inline-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.product {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 16px;
+}
+
+.product-image {
+    width: 260px;
+    height: 200px;
+    object-fit: contain;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table th,
+.table td {
+    padding: 8px;
+    border: 1px solid #BBBBBB;
+    text-align: left;
+}
+
+.table th {
+    background-color: var(--extra-bg);
+}
+
+.row-muted {
+    color: #888888;
+}
+
+.input-number {
+    width: 90px;
+}
+
+.total {
+    font-size: 18px;
+    text-align: right;
+}

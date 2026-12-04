@@ -1,8 +1,8 @@
-"""Сбор данных для каталога товаров."""
+"""Сбор данных для каталога товаров и страницы товара."""
 from django.contrib.staticfiles import finders
 from django.db.models import Sum
 
-from .models import Orderitems, Products, StockItems
+from .models import Categories, Orderitems, Products, StockItems
 from .pricing import (
     TRAINING_DATE,
     calculate_price,
@@ -51,30 +51,90 @@ def get_products_ordered_last_month():
     return set(product_ids)
 
 
-def get_catalog():
-    """Список словарей с данными для карточек каталога."""
+def _build_card(product, total_quantity, has_orders):
+    """Данные одной модели для каталога и страницы товара."""
+    final_price = calculate_price(product.currentprice, has_orders)
+    return {
+        'id': product.productid,
+        'image': get_image_path(product.image),
+        'category': product.subcategoryid.categoryid.category,
+        'category_id': product.subcategoryid.categoryid_id,
+        'name': product.productname,
+        'manufacturer': product.manufacturerid.manufacturer,
+        'material': product.material or '—',
+        'description': product.description or '',
+        'price_value': final_price,
+        'price': format_rubles(final_price),
+        'old_price': None if has_orders else format_rubles(product.currentprice),
+        'stock_label': get_stock_label(total_quantity),
+        'is_low_stock': is_low_stock(total_quantity),
+    }
+
+
+def _products_queryset():
+    return Products.objects.select_related('manufacturerid', 'subcategoryid__categoryid')
+
+
+def get_categories():
+    return Categories.objects.order_by('category')
+
+
+def get_catalog(search='', category_id=None, ordering=''):
+    """Каталог с поиском, фильтром по категории и сортировкой по цене со скидкой.
+
+    Все три условия применяются вместе.
+    """
     stock_totals = get_stock_totals()
     ordered_last_month = get_products_ordered_last_month()
-    products = (
-        Products.objects
-        .select_related('manufacturerid', 'subcategoryid__categoryid')
-        .order_by('productid')
-    )
 
     catalog = []
-    for product in products:
-        total_quantity = stock_totals.get(product.productid, 0)
-        has_orders = product.productid in ordered_last_month
-        final_price = calculate_price(product.currentprice, has_orders)
-        catalog.append({
-            'image': get_image_path(product.image),
-            'category': product.subcategoryid.categoryid.category,
-            'name': product.productname,
-            'manufacturer': product.manufacturerid.manufacturer,
-            'material': product.material or '—',
-            'price': format_rubles(final_price),
-            'old_price': None if has_orders else format_rubles(product.currentprice),
-            'stock_label': get_stock_label(total_quantity),
-            'is_low_stock': is_low_stock(total_quantity),
-        })
+    for product in _products_queryset().order_by('productid'):
+        card = _build_card(
+            product,
+            stock_totals.get(product.productid, 0),
+            product.productid in ordered_last_month,
+        )
+        catalog.append(card)
+
+    if category_id:
+        catalog = [card for card in catalog if card['category_id'] == category_id]
+
+    search = search.strip().casefold()
+    if search:
+        # Фильтруем в Python: LIKE в SQLite не различает регистр только для латиницы,
+        # а нам нужен поиск без учёта регистра и для кириллицы
+        catalog = [
+            card for card in catalog
+            if search in card['name'].casefold() or search in card['description'].casefold()
+        ]
+
+    if ordering in ('asc', 'desc'):
+        catalog.sort(key=lambda card: card['price_value'], reverse=(ordering == 'desc'))
     return catalog
+
+
+def get_product_details(product_id):
+    """Карточка модели и остатки по каждому исполнению; None, если модели нет."""
+    product = _products_queryset().filter(productid=product_id).first()
+    if product is None:
+        return None
+
+    stock_items = (
+        StockItems.objects
+        .filter(productvariantid__productid=product)
+        .select_related('productvariantid__variantid')
+        .order_by('productvariantid')
+    )
+    variants = [
+        {
+            'id': stock_item.pk,
+            'name': stock_item.productvariantid.variantid.variant,
+            'available': stock_item.availablequantity,
+        }
+        for stock_item in stock_items
+    ]
+    total_quantity = sum(variant['available'] for variant in variants)
+    has_orders = product.productid in get_products_ordered_last_month()
+    card = _build_card(product, total_quantity, has_orders)
+    card['variants'] = variants
+    return card

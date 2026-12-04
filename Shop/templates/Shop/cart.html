@@ -1,0 +1,55 @@
+{% extends 'Shop/base.html' %}
+
+{% block title %}Тропа — Оформление заказа{% endblock %}
+{% block heading %}Оформление заказа{% endblock %}
+
+{% block content %}
+    <p><a class="button button-secondary" href="{% url 'catalog' %}">← Назад к каталогу</a></p>
+
+    {% if items %}
+        <table class="table">
+            <thead>
+                <tr><th>Товар</th><th>Исполнение</th><th>Цена за шт.</th><th>Количество</th><th>Сумма</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td><a href="{% url 'product_detail' item.product_id %}">{{ item.manufacturer }} | {{ item.product_name }}</a></td>
+                        <td>{{ item.variant_name }}</td>
+                        <td>{{ item.unit_price }} ₽</td>
+                        <td>
+                            <form method="post" action="{% url 'cart_update' %}" class="inline-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="variant_id" value="{{ item.variant_id }}">
+                                <input class="input-number" type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.available }}" step="1" inputmode="numeric" required>
+                                <button type="submit" class="button button-secondary">Изменить</button>
+                            </form>
+                        </td>
+                        <td>{{ item.line_total }} ₽</td>
+                        <td>
+                            <form method="post" action="{% url 'cart_remove' %}" data-confirm="Удалить позицию «{{ item.product_name }}» из заказа?">
+                                {% csrf_token %}
+                                <input type="hidden" name="variant_id" value="{{ item.variant_id }}">
+                                <button type="submit" class="button button-secondary">Удалить</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="total">Итого: <span class="price-current">{{ total }} ₽</span></p>
+
+        <div class="actions">
+            <form method="post" action="{% url 'cart_confirm' %}">
+                {% csrf_token %}
+                <button type="submit" class="button">Подтвердить заказ</button>
+            </form>
+            <form method="post" action="{% url 'cart_cancel' %}" data-confirm="Отказаться от заказа? Все выбранные позиции будут удалены.">
+                {% csrf_token %}
+                <button type="submit" class="button button-secondary">Отказаться от заказа</button>
+            </form>
+        </div>
+    {% else %}
+        <p class="empty">Заказ пока пуст. Откройте товар в каталоге, выберите исполнение и количество.</p>
+    {% endif %}
+{% endblock %}

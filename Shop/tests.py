@@ -10,6 +10,7 @@ from .pricing import (
     get_stock_label,
     is_low_stock,
 )
+from .validation import parse_quantity
 
 
 class PricingTests(SimpleTestCase):
@@ -43,3 +44,14 @@ class PricingTests(SimpleTestCase):
 
     def test_format_rubles(self):
         self.assertEqual(format_rubles(Decimal('12345.6')), '12 345,60 ₽')
+
+
+class QuantityValidationTests(SimpleTestCase):
+    def test_valid_quantity(self):
+        self.assertEqual(parse_quantity(' 3 '), 3)
+
+    def test_invalid_quantities(self):
+        for raw in ['', None, '0', '-1', '1.5', '1,5', 'abc', '1e3', '2 3']:
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError):
+                    parse_quantity(raw)

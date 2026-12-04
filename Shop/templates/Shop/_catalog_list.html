@@ -1,0 +1,26 @@
+{% load static %}
+{% for product in products %}
+    <article class="card{% if product.is_low_stock %} card-low-stock{% endif %}">
+        <img class="card-image" src="{% static product.image %}" alt="{{ product.name }}">
+        <div class="card-info">
+            <h2 class="card-title">
+                {% if current_user %}
+                    <a class="card-link" href="{% url 'product_detail' product.id %}">{{ product.manufacturer }} | {{ product.name }}</a>
+                {% else %}
+                    {{ product.manufacturer }} | {{ product.name }}
+                {% endif %}
+            </h2>
+            <p>Категория: {{ product.category }}</p>
+            <p>Количество: {{ product.stock_label }}</p>
+            <p>Материал: {{ product.material }}</p>
+        </div>
+        <div class="card-price">
+            {% if product.old_price %}
+                <span class="price-old">{{ product.old_price }}</span>
+            {% endif %}
+            <span class="price-current">{{ product.price }}</span>
+        </div>
+    </article>
+{% empty %}
+    <p class="empty">По вашему запросу ничего не найдено. Измените строку поиска или выберите другую категорию.</p>
+{% endfor %}

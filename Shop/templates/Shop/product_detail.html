@@ -1,0 +1,53 @@
+{% extends 'Shop/base.html' %}
+{% load static %}
+
+{% block title %}Тропа — {{ product.name }}{% endblock %}
+{% block heading %}{{ product.name }}{% endblock %}
+
+{% block content %}
+    <p><a class="button button-secondary" href="{% url 'catalog' %}">← Назад к каталогу</a></p>
+
+    <section class="product">
+        <img class="product-image" src="{% static product.image %}" alt="{{ product.name }}">
+        <div class="product-info">
+            <p><b>Производитель:</b> {{ product.manufacturer }}</p>
+            <p><b>Наименование:</b> {{ product.name }}</p>
+            <p><b>Категория:</b> {{ product.category }}</p>
+            <p><b>Цена:</b>
+                {% if product.old_price %}<span class="price-old">{{ product.old_price }}</span>{% endif %}
+                <span class="price-current">{{ product.price }}</span>
+            </p>
+            <p><b>Материал:</b> {{ product.material }}</p>
+            <p><b>Описание:</b> {{ product.description }}</p>
+        </div>
+    </section>
+
+    <form method="post" action="{% url 'cart_add' %}" class="order-form">
+        {% csrf_token %}
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <h2>Исполнения и остатки</h2>
+        <table class="table">
+            <thead>
+                <tr><th>Выбор</th><th>Исполнение</th><th>Доступно, шт.</th><th>Уже в заказе, шт.</th></tr>
+            </thead>
+            <tbody>
+                {% for variant in product.variants %}
+                    <tr{% if variant.available == 0 %} class="row-muted"{% endif %}>
+                        <td><input type="radio" name="variant_id" value="{{ variant.id }}" id="variant-{{ variant.id }}"{% if variant.available == 0 %} disabled{% endif %}></td>
+                        <td><label for="variant-{{ variant.id }}">{{ variant.name }}</label></td>
+                        <td>{{ variant.available }}</td>
+                        <td>{{ variant.in_cart }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4">У этой модели пока нет исполнений.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="actions">
+            <label for="quantity">Количество, шт.</label>
+            <input id="quantity" class="input-number" type="number" name="quantity" value="1" min="1" step="1" inputmode="numeric" required>
+            <button type="submit" class="button">Добавить в заказ</button>
+            <a class="button button-secondary" href="{% url 'cart' %}">Перейти к заказу ({{ cart_count }})</a>
+        </div>
+    </form>
+{% endblock %}
