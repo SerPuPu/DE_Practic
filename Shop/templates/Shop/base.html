@@ -16,7 +16,8 @@
         <div class="user-panel">
             {% if current_user %}
                 <span class="user-name">{{ current_user_name }}</span>
-                <a class="link-button" href="{% url 'cart' %}">Заказ ({{ cart_count }})</a>
+                {% if user_is_staff %}<a class="link-button" href="{% url 'orders' %}">Заказы</a>{% endif %}
+                <a class="link-button" href="{% url 'cart' %}">Корзина ({{ cart_count }})</a>
                 <form action="{% url 'logout' %}" method="post">
                     {% csrf_token %}
                     <button type="submit" class="button button-secondary">Выйти</button>
@@ -26,6 +27,16 @@
             {% endif %}
         </div>
     </header>
+    {% if order_client_name %}
+        <div class="client-banner">
+            Заказ оформляется для клиента: <b>{{ order_client_name }}</b>
+            <a href="{% url 'order_new' %}">Сменить клиента</a>
+            <form method="post" action="{% url 'cart_cancel' %}" data-confirm="Отказаться от оформления заказа? Выбранные позиции будут удалены.">
+                {% csrf_token %}
+                <button type="submit" class="button button-secondary">Отказаться</button>
+            </form>
+        </div>
+    {% endif %}
     <main class="content">
         {% if messages %}
             <div class="messages">

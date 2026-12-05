@@ -1,0 +1,57 @@
+{% extends 'Shop/base.html' %}
+
+{% block title %}Тропа — Заказ № {{ order.number }}{% endblock %}
+{% block heading %}Заказ № {{ order.number }}{% endblock %}
+
+{% block content %}
+    <p><a class="button button-secondary" href="{% url 'orders' %}">← Назад к заказам</a></p>
+
+    <p><b>Клиент:</b> {{ order.client }}</p>
+    {% if user_is_admin %}
+        <form method="post" action="{% url 'order_date' order.id %}" class="inline-form date-form">
+            {% csrf_token %}
+            <label for="order_date"><b>Дата заказа:</b></label>
+            <input id="order_date" type="date" name="order_date" value="{{ order.date }}" max="2027-06-01" min="2000-01-01" required>
+            <button type="submit" class="button">Сохранить дату</button>
+        </form>
+    {% else %}
+        <p><b>Дата заказа:</b> {{ order.date }}</p>
+    {% endif %}
+
+    <h2>Состав заказа</h2>
+    {% if order.items %}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Модель</th><th>Производитель</th><th>Исполнение</th>
+                    <th>Количество</th><th>Цена за шт.</th><th>Сумма</th>
+                    {% if user_is_admin %}<th></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order.items %}
+                    <tr>
+                        <td>{{ item.product_name }}</td>
+                        <td>{{ item.manufacturer }}</td>
+                        <td>{{ item.variant_name }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>{{ item.unit_price }}</td>
+                        <td>{{ item.line_total }}</td>
+                        {% if user_is_admin %}
+                            <td>
+                                <form method="post" action="{% url 'order_item_delete' order.id item.id %}"
+                                      data-confirm="Удалить позицию «{{ item.product_name }}» из заказа? Товар вернётся в остаток.">
+                                    {% csrf_token %}
+                                    <button type="submit" class="button button-secondary">Удалить</button>
+                                </form>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="empty">В заказе не осталось позиций. Его можно удалить в списке заказов.</p>
+    {% endif %}
+    <p class="total">Итого: <span class="price-current">{{ order.total }}</span></p>
+{% endblock %}

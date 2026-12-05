@@ -281,3 +281,34 @@ select {
     font-size: 18px;
     text-align: right;
 }
+
+/* ---- Задание 4 ---- */
+.client-banner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 24px;
+    background-color: var(--accent);
+    color: #FFFFFF;
+}
+
+.client-banner a {
+    color: #FFFFFF;
+}
+
+.client-banner form {
+    margin: 0;
+}
+
+.cell-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.cell-actions form {
+    margin: 0;
+}
+
+.date-form {
+    margin-bottom: 8px;
+}

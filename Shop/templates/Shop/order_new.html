@@ -1,0 +1,22 @@
+{% extends 'Shop/base.html' %}
+
+{% block title %}Тропа — Новый заказ{% endblock %}
+{% block heading %}Новый заказ{% endblock %}
+
+{% block content %}
+    <form class="form-box" method="post">
+        {% csrf_token %}
+        <p>Шаг 1 из 2. Выберите клиента, для которого оформляется заказ. Затем вы перейдёте в каталог.</p>
+        <label for="client_id">Клиент</label>
+        <select id="client_id" name="client_id" required>
+            <option value="">— выберите клиента —</option>
+            {% for client in clients %}
+                <option value="{{ client.id }}">{{ client.name }}</option>
+            {% endfor %}
+        </select>
+        <div class="actions">
+            <button type="submit" class="button">Далее</button>
+            <a class="button button-secondary" href="{% url 'orders' %}">Назад</a>
+        </div>
+    </form>
+{% endblock %}

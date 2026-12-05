@@ -1,0 +1,39 @@
+{% extends 'Shop/base.html' %}
+
+{% block title %}Тропа — Заказы{% endblock %}
+{% block heading %}Заказы{% endblock %}
+
+{% block content %}
+    <div class="actions">
+        <a class="button" href="{% url 'order_new' %}">Новый заказ</a>
+        <a class="button button-secondary" href="{% url 'catalog' %}">← Назад к каталогу</a>
+    </div>
+
+    {% if orders %}
+        <table class="table">
+            <thead>
+                <tr><th>№ заказа</th><th>Дата заказа</th><th>ФИО клиента</th><th>Сумма</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                    <tr>
+                        <td>{{ order.number }}</td>
+                        <td>{{ order.date }}</td>
+                        <td>{{ order.client }}</td>
+                        <td>{{ order.total }}</td>
+                        <td class="cell-actions">
+                            <a class="button button-secondary" href="{% url 'order_detail' order.id %}">Состав</a>
+                            <form method="post" action="{% url 'order_delete' order.id %}"
+                                  data-confirm="Удалить заказ № {{ order.number }}? Товары вернутся в остаток, действие нельзя отменить.">
+                                {% csrf_token %}
+                                <button type="submit" class="button button-secondary">Удалить</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="empty">Заказов пока нет. Нажмите «Новый заказ», чтобы оформить первый.</p>
+    {% endif %}
+{% endblock %}

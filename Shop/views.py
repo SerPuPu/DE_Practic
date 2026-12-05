@@ -2,8 +2,16 @@ from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from . import orders
-from .current_user import SESSION_KEY, get_current_user, login_required
+from . import order_management, orders
+from .current_user import (
+    SESSION_KEY,
+    admin_required,
+    get_current_user,
+    get_full_name,
+    is_staff,
+    login_required,
+    staff_required,
+)
 from .models import Users
 from .services import get_catalog, get_categories, get_product_details
 
@@ -126,6 +134,7 @@ def cart_remove_view(request):
 @require_POST
 def cart_cancel_view(request):
     orders.clear_cart(request.session)
+    request.session.pop('order_client_id', None)
     messages.info(request, 'Вы отказались от заказа. Выбранные позиции удалены, остатки не изменились.')
     return redirect('catalog')
 
@@ -133,10 +142,95 @@ def cart_cancel_view(request):
 @login_required
 @require_POST
 def cart_confirm_view(request):
+    user = get_current_user(request)
+    # Менеджер и администратор оформляют заказ на выбранного клиента, остальные — на себя
+    customer = user
+    client_id = request.session.get('order_client_id')
+    if is_staff(user) and client_id:
+        customer = Users.objects.filter(pk=client_id).first() or user
+
     try:
-        order = orders.confirm_order(request.session, get_current_user(request))
+        order = orders.confirm_order(request.session, customer)
     except orders.OrderError as error:
         messages.error(request, str(error))
         return redirect('cart')
-    messages.success(request, f'Заказ № {order.number} от {order.orderdate} оформлен. Спасибо за покупку!')
-    return redirect('catalog')
+
+    request.session.pop('order_client_id', None)
+    messages.success(
+        request,
+        f'Заказ № {order.number} от {order.orderdate} оформлен. Клиент: {get_full_name(customer)}.',
+    )
+    return redirect('orders' if is_staff(user) else 'catalog')
+
+
+# ---------- Заказы: менеджер и администратор ----------
+
+@staff_required
+def orders_list_view(request):
+    return render(request, 'Shop/orders_list.html', {'orders': order_management.get_orders_list()})
+
+
+@staff_required
+def order_new_view(request):
+    """Шаг 1 нового заказа: выбор клиента. Дальше — обычный каталог и оформление."""
+    if request.method == 'POST':
+        client_id = request.POST.get('client_id', '')
+        client = Users.objects.filter(pk=client_id).first() if client_id.isdigit() else None
+        if client is None:
+            messages.error(request, 'Выберите клиента из списка, чтобы начать оформление заказа.')
+        else:
+            orders.clear_cart(request.session)
+            request.session['order_client_id'] = client.pk
+            messages.info(
+                request,
+                f'Заказ для клиента {get_full_name(client)}. Найдите товар в каталоге, '
+                'выберите исполнение и количество, затем подтвердите заказ.',
+            )
+            return redirect('catalog')
+    clients = Users.objects.order_by('lastname', 'firstname')
+    return render(request, 'Shop/order_new.html', {
+        'clients': [{'id': client.pk, 'name': get_full_name(client)} for client in clients],
+    })
+
+
+@staff_required
+def order_detail_view(request, order_id):
+    order = order_management.get_order_details(order_id)
+    if order is None:
+        messages.error(request, 'Заказ не найден: возможно, он уже удалён. Выберите заказ из списка.')
+        return redirect('orders')
+    return render(request, 'Shop/order_detail.html', {'order': order})
+
+
+@staff_required
+@require_POST
+def order_delete_view(request, order_id):
+    try:
+        number = order_management.delete_order(order_id)
+    except orders.OrderError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, f'Заказ № {number} удалён, товары возвращены в остаток.')
+    return redirect('orders')
+
+
+@admin_required
+@require_POST
+def order_date_view(request, order_id):
+    try:
+        order_management.update_order_date(order_id, request.POST.get('order_date'))
+        messages.success(request, 'Дата заказа изменена.')
+    except orders.OrderError as error:
+        messages.error(request, str(error))
+    return redirect('order_detail', order_id=order_id)
+
+
+@admin_required
+@require_POST
+def order_item_delete_view(request, order_id, item_id):
+    try:
+        order_management.delete_order_item(order_id, item_id)
+        messages.success(request, 'Позиция удалена из заказа, товар возвращён в остаток.')
+    except orders.OrderError as error:
+        messages.error(request, str(error))
+    return redirect('order_detail', order_id=order_id)
